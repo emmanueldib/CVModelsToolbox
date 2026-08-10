@@ -7,3 +7,5 @@ webdataset
 huggingface_hub
 tqdm
 wandb
+datasets
+scikit-learn

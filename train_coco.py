@@ -153,7 +153,7 @@ def main():
             print(f"{args.stop_train} epochs have elapsed without improvement, ending training.")
             break
     if args.push_to_hub and best_path.is_file():
-                    push_weights(best_path, best_path_in_repo, args.repo_id, commit_message=f"Model {args.model} weights pushed to hub (val acc={best_mAP:.3f}, shards={args.shards})")
+                    push_weights(best_path, best_path_in_repo, args.repo_id, commit_message=f"Model {args.model} weights pushed to hub (val acc={best_mAP:.3f}")
         
     if args.wandb:
          wandb.finish()
