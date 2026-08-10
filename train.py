@@ -31,7 +31,7 @@ def parse_args():
     p.add_argument("--push-to-hub", action="store_true", help="Push best weights to HF after training completes (must specify HF path with --path-in-repo)")
     p.add_argument("--repo-id", type=str, help="The ID of the repo, e.g. username/models")
     p.add_argument("--backup-weights", type=int, default=-1, help="If passed with some int value N > 1, pushes weights to cloud every N epoch. Allows to keep backups of results, but costs time and bandwidth.")
-    p.add_argument("--model", default=None, required=True, choices=list(MODELS), help="The model to train. Current options : vgg11 (vgg-11 A) and vgg16 (vgg-16 D)")
+    p.add_argument("--model", default=None, required=True, choices=list(MODELS), help="The model to train. Current options : vgg11 (vgg-11 A), vgg16 (vgg-16 D), resnet18, resnet34, resnet50, resnet101, mobilenet.")
     p.add_argument("--wandb", action="store_true", help="Log metrics to Weights & Biases.")
     p.add_argument("--wandb-project", type=str, default="cv-models")
 
