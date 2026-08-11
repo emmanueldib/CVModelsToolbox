@@ -9,6 +9,8 @@ import numpy as np
 from sklearn.metrics import average_precision_score
 from COCO_data import CATEGORIES, test_tf
 
+NORM = transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
+
 
 def one_train_epoch(model, loss_fn, optimizer, scaler, train_loader, device):
 
@@ -60,7 +62,7 @@ def evaluate(model, loss_fn, test_loader, device):
 
     preds=(torch.sigmoid(torch.cat(all_logits)) > 0.5).numpy()
     tp=(preds*labels).sum()
-    OF1=2 * tp/(preds.sum()+labels.sum()+1e-9)
+    OF1 = float(2 * tp / (preds.sum() + labels.sum() + 1e-9))
 
   return running/seen, mAP, OF1
 
@@ -74,27 +76,28 @@ def save_checkpoint(state, filename):
   torch.save(state,tmp)
   os.replace(tmp,filename)
 
-def predict(model, img_path, device, topk=10, categories=CATEGORIES, transform=test_tf):
+def predict(model, img, device, topk=10, categories=CATEGORIES, transform=test_tf):
   """img_tensor must be of shape (1, 3, height, width), output of Image.open(img_path)"""
-  image=Image.open(img_path).convert("RGB")
-  x=transform(image).unsqueeze(0).to(device)
+  if img.dim()==3:
+    img=img.unsqueeze(0)
+  x=NORM(img.float().div(255)).to(device)
   model.eval()
   with torch.inference_mode():
-    preds=torch.sigmoid(model(x))
+    preds=torch.sigmoid(model(x)).squeeze(0)
   probs, idx=torch.topk(preds, k=topk)
-  return probs.squeeze(), [categories[i] for i in idx.squeeze()]
+  return probs.squeeze(), [categories[i] for i in idx.cpu()]
 
-def prediction_graph(model, img_paths_batch, device, categories=None, topk=10, transform=test_tf):
+def prediction_graph(model, img_batch, device, categories=None, topk=10, transform=test_tf):
   """Generate a summary graph for one model, showing pictures on the left with predictions on the right."""
   probs_list, cats_list = [], []
-  for i in range(len(img_paths_batch)):
-    probs, cats=predict(model, img_paths_batch[i], device, topk, CATEGORIES, transform)
+  for i in range(len(img_batch)):
+    probs, cats=predict(model, img_batch[i], device, topk, CATEGORIES, transform)
     probs_list.append(probs)
     cats_list.append(cats)
-  fig, axes= plt.subplots(figsize=(10, 4.5*len(img_paths_batch)), nrows=len(img_paths_batch), ncols=2, squeeze=False)
-  for i in range (len(img_paths_batch)):
-    img=np.array(Image.open(img_paths_batch[i]).convert("RGB"))
-    axes[i,0].imshow(img)
+  fig, axes= plt.subplots(figsize=(10, 4.5*len(img_batch)), nrows=len(img_batch), ncols=2, squeeze=False)
+  for i in range (len(img_batch)):
+    img=img_batch[i]
+    axes[i,0].imshow(img.permute(1,2,0))
     if categories:
       axes[i,0].set_title(categories[i])
       colors=["red" if categories[i]==cats_list[i][j] else "blue" for j in range(len(cats_list[i]))]
@@ -104,20 +107,20 @@ def prediction_graph(model, img_paths_batch, device, categories=None, topk=10, t
     axes[i,1].invert_yaxis()
     plt.tight_layout()
 
-def prediction_graph_list(models: list, img_paths_batch, device, categories=None, topk=10, transform=test_tf):
+def prediction_graph_list(models: list, img_batch, device, categories=None, topk=10, transform=test_tf):
   """Generate a summary graph for several models, following the same idea as prediction_graph. Pass models as a list. Can get cluttered if too many models are passed."""
   probs_list_all_models, cats_list_all_models = [], []
   for m in range(len(models)):
     probs_list, cats_list= [], []
-    for i in range(len(img_paths_batch)):
-      probs, cats=predict(models[m], img_paths_batch[i], device, topk, CATEGORIES, transform)
+    for i in range(len(img_batch)):
+      probs, cats=predict(models[m], img_batch[i], device, topk, CATEGORIES, transform)
       probs_list.append(probs)
       cats_list.append(cats)
     probs_list_all_models.append(probs_list)
     cats_list_all_models.append(cats_list)
-  fig, axes= plt.subplots(figsize=(7.5*len(models), 4.5*len(img_paths_batch)), nrows=len(img_paths_batch), ncols=len(models)+1, squeeze=False)
-  for i in range (len(img_paths_batch)):
-    img=np.array(Image.open(img_paths_batch[i]).convert("RGB"))
+  fig, axes= plt.subplots(figsize=(7.5*len(models), 4.5*len(img_batch)), nrows=len(img_batch), ncols=len(models)+1, squeeze=False)
+  for i in range (len(img_batch)):
+    img=np.array(Image.open(img_batch[i]).convert("RGB"))
     axes[i,0].imshow(img)
     if categories:
       axes[i,0].set_title(categories[i])
