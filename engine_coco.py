@@ -98,13 +98,20 @@ def prediction_graph(model, img_batch, device, categories=None, topk=10, transfo
   for i in range (len(img_batch)):
     img=img_batch[i]
     axes[i,0].imshow(img.permute(1,2,0))
-    if categories:
+    if categories is not None:
+      cats_in_pic=[]
+      for k in range(len(categories[i])):
+        if categories[i][k]==1.0:
+          cats_in_pic.append(CATEGORIES[k])
+      print(cats_in_pic)
+      print(cats_list[i])
       axes[i,0].set_title(categories[i])
-      colors=["red" if categories[i]==cats_list[i][j] else "blue" for j in range(len(cats_list[i]))]
-    else:
-      colors=["blue" for i in range(len(cats_list[i]))]
+      colors=[]
+      for cat in cats_list[i]:
+        colors.append("red") if cat in cats_in_pic else colors.append("blue")
     axes[i,1].barh(cats_list[i], probs_list[i], color=colors)
     axes[i,1].invert_yaxis()
+    axes[i,1].axvline(x=0.5, color="red", linestyle="--")
     plt.tight_layout()
 
 def prediction_graph_list(models: list, img_batch, device, categories=None, topk=10, transform=test_tf):

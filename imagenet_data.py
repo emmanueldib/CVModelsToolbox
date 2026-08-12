@@ -25,8 +25,6 @@ def _identity(x):
     return x
 
 def _build_loaders(train_urls, val_urls, n_samples, batch_size=128, num_workers=8, shuffle_buffer=1000):
-    
-    
 
     train_dataset = (
     wds.WebDataset(train_urls, shardshuffle=1000, nodesplitter=wds.split_by_node, handler=wds.warn_and_continue)
